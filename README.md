@@ -1,58 +1,235 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# RedStock
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+RedStock adalah aplikasi manajemen stok dan transaksi penjualan berbasis web untuk operasional toko merchandise. Aplikasi ini menangani alur pengadaan barang ke vendor, penerimaan barang di gudang, penjualan kasir, retur penerimaan, serta pemantauan stok/kartu stok dengan kontrol berbasis role.
 
-## About Laravel
+> Proyek tugas praktikum Pemrograman Basis Data (PBD).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Autentikasi & Role Access**: login berbasis sesi dengan pemisahan hak akses per peran.
+- **Master Data**: pengelolaan barang, satuan, vendor, user, dan margin penjualan.
+- **Pengadaan**: pembuatan draft pengadaan, persetujuan (approve), dan indikator status penerimaan (belum/sebagian/lengkap).
+- **Penerimaan Barang**: penerimaan berdasarkan pengadaan yang sudah disetujui, validasi sisa qty, dan pembaruan stok.
+- **Penjualan (POS)**: transaksi penjualan dengan kalkulasi harga jual dari margin aktif.
+- **Retur Penerimaan**: pengembalian barang ke vendor dengan referensi penerimaan.
+- **Kartu Stok**: mutasi stok masuk/keluar tercatat otomatis dari trigger database.
+- **Dashboard per Role**: ringkasan data sesuai tanggung jawab pengguna.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Peran Pengguna
 
-## Learning Laravel
+| Role | Akses utama |
+|---|---|
+| Admin | Master data, pengadaan, penerimaan, penjualan, retur, stok, margin |
+| Manager | Dashboard/laporan, approval pengadaan, monitoring stok & penjualan |
+| Petugas Gudang | Pengadaan, penerimaan, monitoring stok |
+| Kasir | Transaksi penjualan dan riwayat penjualan |
+| Staff Penjualan | Transaksi penjualan dan riwayat penjualan |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Alur Bisnis
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. **Petugas/Admin membuat pengadaan** (status `P`) ke vendor beserta item dan harga.
+2. **Admin/Manager menyetujui pengadaan** (status `S`). Saat approval, harga master barang diperbarui sesuai harga pengadaan yang disetujui.
+3. **Gudang/Admin mencatat penerimaan** berdasarkan pengadaan berstatus `S`. Qty diterima tidak boleh melebihi sisa.
+4. **Trigger database** mencatat mutasi masuk ke `kartu_stok` saat penerimaan selesai.
+5. **Kasir/Staff/Admin memproses penjualan**. Harga jual dihitung dari harga barang + margin aktif.
+6. **Trigger database** mencatat mutasi keluar ke `kartu_stok` saat penjualan selesai.
+7. **Retur** dapat diproses berdasarkan penerimaan untuk mencatat pengeluaran retur.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Tech Stack
 
-## Agentic Development
+- **Backend**: PHP 8.3+, Laravel 13
+- **Database**: MySQL 8 (stored procedure, function, trigger, view)
+- **Frontend**: Blade, Tailwind CSS 4, Vite 8
+- **Build/Dev**: Composer, NPM
+- **Testing**: PHPUnit 12
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Struktur Project (ringkas)
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```text
+app/
+  Http/Controllers/
+    Admin/        # master data + transaksi admin
+    Gudang/       # pengadaan/penerimaan/stok gudang
+    Kasir/        # penjualan kasir
+    Manager/      # laporan/approval manager
+    Penjualan/    # penjualan staff
+  Http/Middleware/
+    AuthMiddleware.php
+    RoleMiddleware.php
+database/
+  schema/
+    redstock.sql      # dump schema + routine live (sumber acuan)
+    railway.sql       # schema + seed master/akun untuk import Railway
+    refactor-sp.sql   # definisi SP/function DML-only
+resources/
+  views/              # Blade UI per role
+routes/
+  web.php             # route web
+railway/
+  init-app.sh         # pre-deploy script Railway
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Desain Database & Stored Procedure
 
-## Contributing
+Aplikasi ini sengaja memakai **query SQL/DB facade + stored procedure/function MySQL** untuk logika transaksi inti (bukan CRUD ORM penuh), agar konsisten dengan tujuan praktikum PBD.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Objek database utama:
+- Tabel: `barang`, `satuan`, `vendor`, `user`, `role`, `margin_penjualan`, `pengadaan`, `detail_pengadaan`, `penerimaan`, `detail_penerimaan`, `penjualan`, `detail_penjualan`, `retur`, `detail_retur`, `kartu_stok`.
+- Function: `fn_hitung_ppn`, `fn_hitung_harga_jual`.
+- Procedure: `sp_aktifkan_margin`, `sp_selesai_pengadaan`, `sp_selesai_penerimaan`, `sp_selesai_penjualan`, `sp_proses_retur`.
+- Trigger stok: penambahan/pengurangan stok dicatat otomatis ke `kartu_stok`.
 
-## Code of Conduct
+Prinsip routine transaksi:
+- SP berisi DML (`INSERT/UPDATE/DELETE`) dan bersifat idempotent untuk status final (`WHERE status = 'P'`).
+- Validasi bisnis dilakukan di controller (transaksi DB, lock/cek status, cek data relasi).
+- Kalkulasi angka ditempatkan di function MySQL.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Menjalankan Secara Lokal
 
-## Security Vulnerabilities
+### Prasyarat
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- PHP 8.3+
+- Composer
+- Node.js + npm
+- MySQL 8
 
-## License
+### 1. Install dependensi
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+composer install
+npm install
+```
+
+### 2. Siapkan environment
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Atur koneksi MySQL di `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=mydb
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 3. Import database
+
+Import schema + seed master/akun:
+
+```bash
+mysql -u root -p mydb < database/schema/railway.sql
+```
+
+Atau import schema acuan:
+
+```bash
+mysql -u root -p < database/schema/redstock.sql
+```
+
+> Catatan: aplikasi ini tidak bergantung pada migration bisnis Laravel. Migration Laravel bawaan tetap bisa dijalankan untuk tabel pendukung (`sessions`, `cache`, `jobs`).
+
+```bash
+php artisan migrate
+```
+
+### 4. Jalankan aplikasi
+
+```bash
+npm run build
+php artisan serve
+```
+
+Buka `http://localhost:8000`.
+
+Untuk mode pengembangan:
+
+```bash
+composer run dev
+```
+
+## Akun Demo
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin_redstock` | `Redstock123!` |
+| Kasir | `kasir_redstock` | `Redstock123!` |
+| Petugas Gudang | `gudang_redstock` | `Redstock123!` |
+| Manager | `manager_redstock` | `Redstock123!` |
+| Staff Penjualan | `staff_redstock` | `Redstock123!` |
+
+> **Penting:** kredensial di atas hanya untuk demo/pengujian. Segera ganti password sebelum digunakan di lingkungan produksi.
+
+## Deploy ke Railway
+
+Project ini dapat di-deploy ke [Railway](https://railway.com/) sebagai service Laravel + MySQL.
+
+### Langkah ringkas
+
+1. Buat project Railway baru, lalu tambahkan service **MySQL**.
+2. Tambahkan service aplikasi dari repo GitHub ini (branch `main`).
+3. Set variabel environment aplikasi:
+
+   ```env
+   APP_NAME=RedStock
+   APP_ENV=production
+   APP_KEY=base64:...        # hasil php artisan key:generate --show
+   APP_DEBUG=false
+   APP_URL=https://<domain-railway>.up.railway.app
+
+   DB_CONNECTION=mysql
+   DB_HOST=${MYSQLHOST}
+   DB_PORT=${MYSQLPORT}
+   DB_DATABASE=${MYSQLDATABASE}
+   DB_USERNAME=${MYSQLUSER}
+   DB_PASSWORD=${MYSQLPASSWORD}
+
+   SESSION_DRIVER=database
+   CACHE_STORE=database
+   QUEUE_CONNECTION=database
+   LOG_CHANNEL=stderr
+   LOG_LEVEL=info
+   ```
+
+4. Set command Railway:
+   - **Build Command**: `npm ci && npm run build`
+   - **Pre-deploy Command**: `chmod +x ./railway/init-app.sh && sh ./railway/init-app.sh`
+5. Generate domain publik di pengaturan Networking, lalu sesuaikan `APP_URL`.
+6. Import database sekali ke MySQL Railway:
+
+   ```bash
+   railway connect MySQL
+   ```
+
+   lalu jalankan isi `database/schema/railway.sql` (schema + seed master/akun). Alternatif: gunakan MySQL client dengan kredensial service MySQL Railway.
+7. Pastikan service web terhubung ke source GitHub repo/branch `main` agar setiap push ke `main` memicu deploy otomatis.
+
+### Catatan produksi
+
+- Jangan aktifkan `APP_DEBUG` di production.
+- Ganti password akun demo setelah import.
+- `railway.sql` berisi `DROP TABLE` (import awal/fresh setup). Jangan jalankan ulang pada database yang sudah berisi data produksi.
+- `database/schema/redstock.sql` adalah dump schema acuan; untuk Railway gunakan `database/schema/railway.sql` (tanpa `CREATE DATABASE/USE/DEFINER`).
+
+## Testing
+
+Jalankan test:
+
+```bash
+php artisan test --compact
+```
+
+Format kode PHP:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+## Lisensi
+
+Project ini dibuat untuk keperluan pembelajaran/praktikum. Kode aplikasi berada di repository ini; framework Laravel berlisensi [MIT](https://opensource.org/licenses/MIT).
