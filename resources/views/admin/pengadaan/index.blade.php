@@ -1,4 +1,4 @@
-<x-layouts.admin
+﻿<x-layouts.admin
     title="Data Pengadaan"
     breadcrumb="RedStock / <span>Data Pengadaan</span>"
     topbar-title="Panel Administrator"
@@ -53,6 +53,8 @@
                         <th scope="col">Tanggal</th>
                         <th scope="col">Vendor</th>
                         <th scope="col">Petugas</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Penerimaan</th>
                         <th scope="col" class="is-right">Subtotal</th>
                         <th scope="col" class="is-right">Total</th>
                         <th scope="col">Aksi</th>
@@ -82,6 +84,31 @@
                                 <span class="rs-cell-muted">{{ $item->username }}</span>
                             </td>
 
+                            <td>
+                                @if ($item->status === 'P')
+                                    <x-ui.badge variant="warning" dot>Menunggu Approval</x-ui.badge>
+                                @elseif ($item->status === 'S')
+                                    <x-ui.badge variant="success" dot>Disetujui</x-ui.badge>
+                                @else
+                                    <x-ui.badge variant="muted">-</x-ui.badge>
+                                @endif
+                            </td>
+
+                            <td>
+                                @if ($item->status !== 'S')
+                                    <x-ui.badge variant="muted">-</x-ui.badge>
+                                @elseif ((int) $item->baris_belum_lengkap === 0 && (int) $item->total_terima > 0)
+                                    <x-ui.badge variant="success" dot>Selesai</x-ui.badge>
+                                    <span class="rs-cell-muted">{{ (int) $item->total_terima }}/{{ (int) $item->total_pesan }}</span>
+                                @elseif ((int) $item->total_terima > 0)
+                                    <x-ui.badge variant="info" dot>Sebagian</x-ui.badge>
+                                    <span class="rs-cell-muted">{{ (int) $item->total_terima }}/{{ (int) $item->total_pesan }}</span>
+                                @else
+                                    <x-ui.badge variant="warning" dot>Belum Diterima</x-ui.badge>
+                                    <span class="rs-cell-muted">0/{{ (int) $item->total_pesan }}</span>
+                                @endif
+                            </td>
+
                             <td class="is-right">
                                 <span class="rs-price">
                                     Rp {{ number_format((float) $item->subtotal_nilai, 0, ',', '.') }}
@@ -104,12 +131,29 @@
                                     >
                                         Detail
                                     </x-ui.button>
+
+                                    @if ($item->status === 'P')
+                                        <form
+                                            action="{{ route('admin.pengadaan.setujui', $item->idpengadaan) }}"
+                                            method="POST"
+                                            data-confirm="Pengadaan akan disetujui dan dapat diterima oleh petugas gudang."
+                                            data-confirm-title="Setujui Pengadaan?"
+                                            data-confirm-label="Ya, Setujui"
+                                            data-confirm-variant="primary"
+                                        >
+                                            @csrf
+
+                                            <x-ui.button type="submit" size="sm" icon="check">
+                                                Setujui
+                                            </x-ui.button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7">
+                            <td colspan="9">
                                 <x-ui.empty-state
                                     icon="package"
                                     title="Belum ada data pengadaan"
@@ -120,7 +164,7 @@
                     @endforelse
 
                     <tr data-table-search-empty hidden>
-                        <td colspan="7">
+                        <td colspan="9">
                             <x-ui.empty-state
                                 icon="search"
                                 title="Pengadaan tidak ditemukan"

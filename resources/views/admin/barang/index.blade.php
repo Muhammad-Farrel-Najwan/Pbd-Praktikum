@@ -26,9 +26,23 @@
             </x-ui.alert>
         @endif
 
-        @if (count($barangs) > 0)
+        @if (count($barangs) > 0 || $filter === 'aktif')
             <x-ui.table-search placeholder="Cari nama barang, kategori, atau satuan..." label="Cari data barang"
-                :total="count($barangs)" />
+                :total="count($barangs)">
+                <div class="rs-filter-group" role="group" aria-label="Filter status barang">
+                    <a href="{{ route('admin.dashboard.barang') }}"
+                        class="rs-filter-chip {{ $filter === 'semua' ? 'is-active' : '' }}"
+                        @if ($filter === 'semua') aria-current="true" @endif>
+                        Semua Barang
+                    </a>
+
+                    <a href="{{ route('admin.dashboard.barang', ['status' => 'aktif']) }}"
+                        class="rs-filter-chip {{ $filter === 'aktif' ? 'is-active' : '' }}"
+                        @if ($filter === 'aktif') aria-current="true" @endif>
+                        Barang Aktif
+                    </a>
+                </div>
+            </x-ui.table-search>
         @endif
 
         <div class="rs-table-wrap">

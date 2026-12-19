@@ -111,8 +111,18 @@
                                 </td>
 
                                 <td class="is-right">
-                                    <span class="rs-price">
-                                        Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
+                                    <input
+                                        type="number"
+                                        class="rs-input rs-harga-input harga-barang"
+                                        name="harga[{{ $item->idbarang }}]"
+                                        value="{{ old('harga.' . $item->idbarang, (int) $item->harga) }}"
+                                        min="1"
+                                        step="1"
+                                        aria-label="Harga satuan {{ $item->nama }}"
+                                        data-harga-awal="{{ (int) $item->harga }}"
+                                    >
+                                    <span class="rs-harga-awal">
+                                        Awal: Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                                     </span>
                                 </td>
 
@@ -195,8 +205,9 @@ document.addEventListener('DOMContentLoaded', function () {
         checkboxes.forEach((checkbox) => {
             const row = checkbox.closest('tr');
             const jumlahInput = row.querySelector('.jumlah-barang');
+            const hargaInput = row.querySelector('.harga-barang');
             const subtotalElement = row.querySelector('.subtotal-barang');
-            const harga = Number(checkbox.dataset.harga);
+            const harga = Number(hargaInput.value) || 0;
             const jumlah = Number(jumlahInput.value) || 0;
             const subtotal = checkbox.checked ? harga * jumlah : 0;
 
@@ -210,6 +221,7 @@ document.addEventListener('DOMContentLoaded', function () {
     checkboxes.forEach((checkbox) => {
         const row = checkbox.closest('tr');
         const jumlahInput = row.querySelector('.jumlah-barang');
+        const hargaInput = row.querySelector('.harga-barang');
 
         checkbox.addEventListener('change', () => {
             jumlahInput.disabled = ! checkbox.checked;
@@ -222,6 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         jumlahInput.addEventListener('input', hitungTotal);
+        hargaInput.addEventListener('input', hitungTotal);
     });
 
     hitungTotal();

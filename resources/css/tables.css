@@ -21,6 +21,47 @@
     width: min(340px, 100%);
 }
 
+.rs-table-toolbar-extra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+}
+
+.rs-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--rs-border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.rs-filter-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: var(--rs-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.rs-filter-chip:hover {
+    color: var(--rs-text);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.rs-filter-chip.is-active {
+    color: var(--rs-white);
+    background: var(--rs-accent);
+}
+
 .rs-table-search .rs-input {
     min-height: 40px;
     padding-top: 8px;
@@ -177,6 +218,24 @@
     min-height: 38px;
     padding: 6px 10px;
     font-size: 12.5px;
+}
+
+.rs-harga-input {
+    max-width: 130px;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    text-align: right;
+}
+
+.rs-harga-awal {
+    display: block;
+    margin-top: 4px;
+    color: var(--rs-muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+    text-align: right;
 }
 
 .rs-pengadaan-total {

@@ -19,7 +19,7 @@
     <x-ui.hero
         eyebrow="Panel Manager"
         :title="'Selamat datang, ' . session('username', 'Manager') . '!'"
-        description="Gunakan data operasional untuk mengambil keputusan. Modul analitik akan tersedia secara bertahap."
+        description="Gunakan data operasional untuk mengambil keputusan penjualan, stok, dan pengadaan."
         :delay="60"
     >
         <x-slot:aside>
@@ -37,37 +37,57 @@
     <section aria-labelledby="summary-title">
         <div class="rs-section-head">
             <div>
-                <h2 id="summary-title">Ringkasan Sesi</h2>
-                <p>Status akses dan kesiapan modul manajerial.</p>
+                <h2 id="summary-title">Ringkasan Bisnis</h2>
+                <p>Performa penjualan dan kondisi persediaan saat ini.</p>
             </div>
         </div>
 
         <div class="rs-stats">
             <x-ui.stat-card
-                label="Sesi Manager"
-                value="Online"
-                note="Terautentikasi sebagai manager"
-                icon="shield"
+                label="Omzet Hari Ini"
+                :value="(int) $hariIni->total"
+                note="Rp {{ number_format((float) $hariIni->total, 0, ',', '.') }} dari {{ (int) $hariIni->jumlah_transaksi }} transaksi"
+                icon="receipt"
                 tone="green"
                 :delay="100"
             />
 
             <x-ui.stat-card
-                label="Modul Tersedia"
-                value="1"
-                note="Dashboard aktif"
-                icon="grid"
+                label="Omzet Bulan Ini"
+                :value="(int) $bulanIni->total"
+                note="Rp {{ number_format((float) $bulanIni->total, 0, ',', '.') }} dari {{ (int) $bulanIni->jumlah_transaksi }} transaksi"
+                icon="chart"
                 tone="blue"
                 :delay="160"
             />
 
             <x-ui.stat-card
-                label="Modul Menunggu"
-                value="3"
-                note="Laporan penjualan, stok, approval"
-                icon="clock"
+                label="Nilai Persediaan"
+                :value="(int) $persediaan->total"
+                note="Total nilai stok barang aktif"
+                icon="database"
                 tone="amber"
                 :delay="220"
+            />
+        </div>
+
+        <div class="rs-stats rs-mt-panel">
+            <x-ui.stat-card
+                label="Approval Pengadaan"
+                :value="(int) $pengadaanPending->total"
+                note="Pengadaan menunggu persetujuan"
+                icon="check"
+                tone="amber"
+                :delay="100"
+            />
+
+            <x-ui.stat-card
+                label="Stok Habis"
+                :value="(int) $stokHabis->total"
+                note="Barang aktif dengan stok nol"
+                icon="alert"
+                tone="red"
+                :delay="160"
             />
         </div>
     </section>
@@ -75,8 +95,8 @@
     <section aria-labelledby="modules-title">
         <div class="rs-section-head">
             <div>
-                <h2 id="modules-title">Modul Manager</h2>
-                <p>Modul analitik yang akan tersedia pada pembaruan berikutnya.</p>
+                <h2 id="modules-title">Modul Analitik</h2>
+                <p>Laporan dan persetujuan yang tersedia untuk manager.</p>
             </div>
         </div>
 
@@ -85,13 +105,17 @@
                 title="Laporan Penjualan"
                 description="Lihat rekap omzet dan performa penjualan dalam periode tertentu."
                 icon="chart"
+                status="available"
+                :href="route('manager.penjualan')"
                 :delay="100"
             />
 
             <x-ui.module-card
                 title="Laporan Stok"
-                description="Pantau nilai persediaan serta barang yang mendekati batas minimum."
+                description="Pantau nilai persediaan serta barang yang stoknya habis."
                 icon="database"
+                status="available"
+                :href="route('manager.stok')"
                 :delay="160"
             />
 
@@ -99,20 +123,74 @@
                 title="Approval Pengadaan"
                 description="Tinjau dan setujui permintaan pengadaan dari petugas gudang."
                 icon="check"
+                status="available"
+                :href="route('manager.pengadaan')"
                 :delay="220"
             />
         </div>
     </section>
 
     <x-ui.panel
-        title="Catatan Modul"
-        description="Informasi kesiapan modul manajerial."
-        badge="Roadmap"
+        title="Penjualan Terbaru"
+        description="Lima transaksi penjualan terakhir."
+        :badge="count($penjualanTerbaru) . ' Transaksi'"
+        :flush="true"
         class="rs-mt-panel"
     >
-        <x-ui.alert variant="info">
-            Modul analitik manajerial masih dalam tahap pengembangan. Sementara ini
-            Anda tetap dapat mengakses dashboard dan keluar dari sesi dengan aman.
-        </x-ui.alert>
+        <div class="rs-table-wrap">
+            <table class="rs-table">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Kasir</th>
+                        <th scope="col" class="is-right">Total</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse ($penjualanTerbaru as $item)
+                        <tr>
+                            <td><span class="rs-mono">#{{ $item->idpenjualan }}</span></td>
+
+                            <td>
+                                <span class="rs-cell-muted">
+                                    {{ $item->created_at
+                                        ? \Illuminate\Support\Carbon::parse($item->created_at)->translatedFormat('d M Y, H:i')
+                                        : '-' }}
+                                </span>
+                            </td>
+
+                            <td><span class="rs-cell-primary">{{ $item->kasir }}</span></td>
+
+                            <td class="is-right">
+                                <span class="rs-price">
+                                    Rp {{ number_format((float) $item->total_nilai, 0, ',', '.') }}
+                                </span>
+                            </td>
+
+                            <td>
+                                @if ($item->status === 'S')
+                                    <x-ui.badge variant="success" dot>Selesai</x-ui.badge>
+                                @else
+                                    <x-ui.badge variant="warning" dot>Pending</x-ui.badge>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5">
+                                <x-ui.empty-state
+                                    icon="receipt"
+                                    title="Belum ada transaksi"
+                                    description="Transaksi penjualan akan muncul di sini."
+                                />
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </x-ui.panel>
 </x-layouts.manager>

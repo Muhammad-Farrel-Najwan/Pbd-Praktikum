@@ -8,9 +8,9 @@
     $navigation = [
         ['label' => 'Dashboard', 'route' => 'manager.dashboard', 'active' => 'manager.dashboard', 'icon' => 'grid'],
         ['section' => 'Analitik'],
-        ['label' => 'Laporan Penjualan', 'icon' => 'chart', 'disabled' => true, 'badge' => 'Segera'],
-        ['label' => 'Laporan Stok', 'icon' => 'database', 'disabled' => true, 'badge' => 'Segera'],
-        ['label' => 'Approval Pengadaan', 'icon' => 'check', 'disabled' => true, 'badge' => 'Segera'],
+        ['label' => 'Laporan Penjualan', 'route' => 'manager.penjualan', 'active' => 'manager.penjualan', 'icon' => 'chart'],
+        ['label' => 'Laporan Stok', 'route' => 'manager.stok', 'active' => 'manager.stok', 'icon' => 'database'],
+        ['label' => 'Approval Pengadaan', 'route' => 'manager.pengadaan', 'active' => 'manager.pengadaan*', 'icon' => 'check'],
     ];
 @endphp
 

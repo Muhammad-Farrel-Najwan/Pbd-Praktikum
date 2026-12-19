@@ -372,10 +372,33 @@ class ReturController extends Controller
         DB::beginTransaction();
 
         try {
-            DB::statement(
-                'CALL sp_proses_retur(?)',
+            $row = DB::selectOne(
+                'SELECT idretur, status FROM retur WHERE idretur = ? FOR UPDATE',
                 [$idretur]
             );
+
+            if (! $row) {
+                throw new \RuntimeException('Retur tidak ditemukan.');
+            }
+
+            if ($row->status === 'S') {
+                throw new \RuntimeException('Retur sudah selesai diproses.');
+            }
+
+            if ($row->status !== 'P') {
+                throw new \RuntimeException('Status retur tidak valid.');
+            }
+
+            DB::statement('CALL sp_proses_retur(?)', [$idretur]);
+
+            $hasil = DB::selectOne(
+                'SELECT status FROM retur WHERE idretur = ?',
+                [$idretur]
+            );
+
+            if (! $hasil || $hasil->status !== 'S') {
+                throw new \RuntimeException('Retur gagal diselesaikan.');
+            }
 
             DB::commit();
 

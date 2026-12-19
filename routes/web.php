@@ -11,11 +11,16 @@ use App\Http\Controllers\Admin\StokController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VendorController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\gudangController;
+use App\Http\Controllers\Gudang\DashboardController as GudangDashboardController;
+use App\Http\Controllers\Gudang\PenerimaanController as GudangPenerimaanController;
+use App\Http\Controllers\Gudang\PengadaanController as GudangPengadaanController;
+use App\Http\Controllers\Gudang\StokController as GudangStokController;
 use App\Http\Controllers\Kasir\DashboardController as KasirDashboardController;
 use App\Http\Controllers\Kasir\PenjualanController as KasirPenjualanController;
-use App\Http\Controllers\managerController;
-use App\Http\Controllers\penjualanController;
+use App\Http\Controllers\Manager\DashboardController as ManagerDashboardController;
+use App\Http\Controllers\Manager\LaporanController as ManagerLaporanController;
+use App\Http\Controllers\Penjualan\DashboardController as PenjualanDashboardController;
+use App\Http\Controllers\Penjualan\PenjualanController as StaffPenjualanController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -115,6 +120,8 @@ Route::middleware([AuthMiddleware::class])->group(function () {
                 ->name('pengadaan.store');
             Route::get('/pengadaan/{id}', [PengadaanController::class, 'detailPengadaan'])
                 ->name('pengadaan.detail');
+            Route::post('/pengadaan/{id}/setujui', [PengadaanController::class, 'approvePengadaan'])
+                ->name('pengadaan.setujui');
 
             // penerimaan route
             Route::get('/penerimaan', [PenerimaanController::class, 'dataPenerimaan'])
@@ -171,17 +178,72 @@ Route::middleware([AuthMiddleware::class])->group(function () {
         });
 
     // Manager Route
-    Route::get('/dashboard/manager', [managerController::class, 'index'])
-        ->name('manager.dashboard')
-        ->middleware(RoleMiddleware::class.':manager');
+    Route::middleware(RoleMiddleware::class.':manager')
+        ->prefix('dashboard/manager')
+        ->as('manager.')
+        ->group(function () {
+            Route::get('/', [ManagerDashboardController::class, 'index'])->name('dashboard');
+
+            Route::get('/laporan/penjualan', [ManagerLaporanController::class, 'penjualan'])
+                ->name('penjualan');
+            Route::get('/laporan/stok', [ManagerLaporanController::class, 'stok'])
+                ->name('stok');
+            Route::get('/pengadaan', [ManagerLaporanController::class, 'pengadaan'])
+                ->name('pengadaan');
+            Route::post('/pengadaan/{id}/setujui', [ManagerLaporanController::class, 'approvePengadaan'])
+                ->name('pengadaan.setujui');
+        });
 
     // Gudang Route
-    Route::get('/dashboard/gudang', [gudangController::class, 'index'])
-        ->name('gudang.dashboard')
-        ->middleware(RoleMiddleware::class.':petugas-gudang');
+    Route::middleware(RoleMiddleware::class.':petugas-gudang')
+        ->prefix('dashboard/gudang')
+        ->as('gudang.')
+        ->group(function () {
+            Route::get('/', [GudangDashboardController::class, 'index'])->name('dashboard');
 
-    // Penjualan Route
-    Route::get('/dashboard/penjualan', [penjualanController::class, 'index'])
-        ->name('penjualan.dashboard')
-        ->middleware(RoleMiddleware::class.':staff-penjualan');
+            // Penerimaan
+            Route::get('/penerimaan', [GudangPenerimaanController::class, 'dataPenerimaan'])
+                ->name('penerimaan.index');
+            Route::get('/penerimaan/create', [GudangPenerimaanController::class, 'createPenerimaan'])
+                ->name('penerimaan.create');
+            Route::post('/penerimaan', [GudangPenerimaanController::class, 'storePenerimaan'])
+                ->name('penerimaan.store');
+            Route::get('/penerimaan/{id}', [GudangPenerimaanController::class, 'detailPenerimaan'])
+                ->name('penerimaan.detail');
+
+            // Stok
+            Route::get('/stok', [GudangStokController::class, 'dataStok'])
+                ->name('stok.index');
+            Route::get('/stok/{id}', [GudangStokController::class, 'detailStok'])
+                ->name('stok.detail');
+
+            // Pengadaan
+            Route::get('/pengadaan', [GudangPengadaanController::class, 'dataPengadaan'])
+                ->name('pengadaan.index');
+            Route::get('/pengadaan/create', [GudangPengadaanController::class, 'createPengadaan'])
+                ->name('pengadaan.create');
+            Route::post('/pengadaan', [GudangPengadaanController::class, 'storePengadaan'])
+                ->name('pengadaan.store');
+            Route::get('/pengadaan/{id}', [GudangPengadaanController::class, 'detailPengadaan'])
+                ->name('pengadaan.detail');
+        });
+
+    // Penjualan Route (staff penjualan)
+    Route::middleware(RoleMiddleware::class.':staff-penjualan')
+        ->prefix('dashboard/penjualan')
+        ->as('penjualan.')
+        ->group(function () {
+            Route::get('/', [PenjualanDashboardController::class, 'index'])->name('dashboard');
+
+            Route::get('/penjualan', [StaffPenjualanController::class, 'dataPenjualan'])
+                ->name('penjualan.index');
+            Route::get('/penjualan/create', [StaffPenjualanController::class, 'createPenjualan'])
+                ->name('penjualan.create');
+            Route::post('/penjualan', [StaffPenjualanController::class, 'storePenjualan'])
+                ->name('penjualan.store');
+            Route::get('/penjualan/{id}/struk', [StaffPenjualanController::class, 'strukPenjualan'])
+                ->name('penjualan.struk');
+            Route::get('/penjualan/{id}', [StaffPenjualanController::class, 'detailPenjualan'])
+                ->name('penjualan.detail');
+        });
 });

@@ -130,9 +130,9 @@ class PenerimaanController extends Controller
         DB::beginTransaction();
 
         try {
-            // Kunci pengadaan agar dua penerimaan tidak dihitung bersamaan
+            // Kunci pengadaan agar dua penerimaan tidak dihitung bersamaan.
             $pengadaan = DB::selectOne(
-                'SELECT idpengadaan
+                'SELECT idpengadaan, status
                  FROM pengadaan
                  WHERE idpengadaan = ?
                  LIMIT 1
@@ -142,6 +142,10 @@ class PenerimaanController extends Controller
 
             if (! $pengadaan) {
                 throw new \Exception('Pengadaan tidak ditemukan.');
+            }
+
+            if ($pengadaan->status !== 'S') {
+                throw new \Exception('Pengadaan belum disetujui.');
             }
 
             // Membuat header penerimaan
@@ -238,17 +242,18 @@ class PenerimaanController extends Controller
                 throw new \Exception('Minimal satu barang harus diterima.');
             }
 
-            // Mengubah status menjadi selesai.
+            // Mengubah status menjadi selesai melalui prosedur (DML saja).
             // Trigger trg_penerimaan_selesai_stok akan mencatat barang masuk ke kartu_stok.
-            DB::update(
-                'UPDATE penerimaan
-                 SET status = ?
-                 WHERE idpenerimaan = ?',
-                [
-                    'S',
-                    $idpenerimaan,
-                ]
+            DB::statement('CALL sp_selesai_penerimaan(?)', [$idpenerimaan]);
+
+            $penerimaan = DB::selectOne(
+                'SELECT status FROM penerimaan WHERE idpenerimaan = ?',
+                [$idpenerimaan]
             );
+
+            if (! $penerimaan || $penerimaan->status !== 'S') {
+                throw new \RuntimeException('Penerimaan gagal diselesaikan.');
+            }
 
             DB::commit();
 

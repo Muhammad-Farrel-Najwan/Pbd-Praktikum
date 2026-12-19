@@ -53,7 +53,7 @@ class PenjualanController extends Controller
                     b.idbarang,
                     b.nama,
                     b.harga,
-                    fn_hitung_harga_jual(b.harga) AS harga_jual,
+                    fn_hitung_harga_jual(b.harga, ?) AS harga_jual,
                     COALESCE((
                         SELECT SUM(COALESCE(ks.masuk, 0) - COALESCE(ks.keluar, 0))
                         FROM kartu_stok AS ks
@@ -61,7 +61,8 @@ class PenjualanController extends Controller
                     ), 0) AS stok
                  FROM barang AS b
                  WHERE b.status = 1
-                 ORDER BY b.nama ASC'
+                 ORDER BY b.nama ASC',
+                [(float) $margin->persen]
             );
         }
 
@@ -137,11 +138,11 @@ class PenjualanController extends Controller
                     b.idbarang,
                     b.nama,
                     b.harga,
-                    fn_hitung_harga_jual(b.harga) AS harga_jual
+                    fn_hitung_harga_jual(b.harga, ?) AS harga_jual
                  FROM barang AS b
                  WHERE b.status = 1
                    AND b.idbarang IN ($placeholders)",
-                $ids
+                array_merge([(float) $margin->persen], $ids)
             );
 
             $barangById = collect($barangs)->keyBy('idbarang');
@@ -228,8 +229,17 @@ class PenjualanController extends Controller
                 );
             }
 
-            // Selesaikan penjualan, stok keluar dicatat oleh trigger
+            // Selesaikan penjualan (SP DML saja), stok keluar dicatat oleh trigger.
             DB::statement('CALL sp_selesai_penjualan(?)', [$idpenjualan]);
+
+            $hasil = DB::selectOne(
+                'SELECT status FROM penjualan WHERE idpenjualan = ?',
+                [$idpenjualan]
+            );
+
+            if (! $hasil || $hasil->status !== 'S') {
+                throw new \RuntimeException('Penjualan gagal diselesaikan.');
+            }
 
             DB::commit();
 

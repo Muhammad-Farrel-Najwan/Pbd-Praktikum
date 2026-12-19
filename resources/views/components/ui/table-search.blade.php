@@ -31,6 +31,12 @@
         </button>
     </div>
 
+    @if (! $slot->isEmpty())
+        <div class="rs-table-toolbar-extra">
+            {{ $slot }}
+        </div>
+    @endif
+
     @if ($total !== null)
         <p class="rs-table-count" data-table-search-count aria-live="polite">
             {{ $total }} data

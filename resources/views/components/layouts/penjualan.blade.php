@@ -8,9 +8,7 @@
     $navigation = [
         ['label' => 'Dashboard', 'route' => 'penjualan.dashboard', 'active' => 'penjualan.dashboard', 'icon' => 'grid'],
         ['section' => 'Penjualan'],
-        ['label' => 'Penjualan', 'icon' => 'receipt', 'disabled' => true, 'badge' => 'Segera'],
-        ['label' => 'Retur Penjualan', 'icon' => 'rotate', 'disabled' => true, 'badge' => 'Segera'],
-        ['label' => 'Riwayat Penjualan', 'icon' => 'clock', 'disabled' => true, 'badge' => 'Segera'],
+        ['label' => 'Penjualan', 'route' => 'penjualan.penjualan.index', 'active' => 'penjualan.penjualan.*', 'icon' => 'receipt'],
     ];
 @endphp
 

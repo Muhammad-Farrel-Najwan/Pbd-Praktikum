@@ -1,4 +1,4 @@
-<?php
+opencode<?php
 
 namespace App\Http\Controllers\Admin;
 
@@ -10,8 +10,16 @@ use Illuminate\Support\Facades\DB;
 class BarangController extends Controller
 {
     // Tabel barang menggunakan VIEW
-    public function dataBarang()
+    public function dataBarang(Request $request)
     {
+        // Filter status: 'aktif' hanya menampilkan barang aktif, selain itu semua barang.
+        // Dibandingkan lewat kolom numerik (barang.status) agar tidak kena bentrok collation view.
+        $filter = $request->query('status') === 'aktif' ? 'aktif' : 'semua';
+
+        $where = $filter === 'aktif'
+            ? 'WHERE vb.id IN (SELECT b.idbarang FROM barang b WHERE b.status = 1)'
+            : '';
+
         $barangs = DB::select(
             'SELECT
                 vb.id,
@@ -26,11 +34,13 @@ class BarangController extends Controller
                     WHERE ks.barang_idbarang = vb.id
                 ), 0) AS stok
          FROM view_barang vb
+         '.$where.'
          ORDER BY vb.id ASC'
         );
 
         return view('admin.barang.index', [
             'barangs' => $barangs,
+            'filter' => $filter,
         ]);
     }
 
