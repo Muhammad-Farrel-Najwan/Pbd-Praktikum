@@ -3,18 +3,17 @@
     breadcrumb="RedStock / <span>Dashboard Penjualan</span>"
     topbar-title="Panel Staff Penjualan"
 >
-    <x-ui.page-header
+    <x-ui.page-intro
         eyebrow="Sales Operations"
         title="Dashboard Penjualan"
         description="Kelola aktivitas penjualan dan pantau performa harian RedStock."
     >
         <x-slot:actions>
-            <span class="rs-date-chip">
-                <x-ui.icon name="calendar" :size="15" />
-                {{ now()->translatedFormat('d F Y') }}
-            </span>
+            <x-ui.button href="{{ route('penjualan.penjualan.create') }}" icon="plus">
+                Transaksi Baru
+            </x-ui.button>
         </x-slot:actions>
-    </x-ui.page-header>
+    </x-ui.page-intro>
 
     <x-ui.hero
         eyebrow="Panel Staff Penjualan"
