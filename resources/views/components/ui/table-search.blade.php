@@ -8,13 +8,8 @@
 ])
 
 @php
-    // Bila `action` diisi, pencarian dilakukan di server (form GET) supaya
-    // hasilnya mencakup seluruh data, bukan hanya baris pada halaman aktif.
     $serverSide = filled($action);
     $current = old($name, $value ?? request()->query($name));
-
-    // Pertahankan filter lain (status, rentang tanggal, dan sebagainya)
-    // agar tidak hilang saat pengguna mencari.
     $preserved = collect(request()->query())
         ->except([$name, 'page'])
         ->filter(fn ($item) => $item !== null && $item !== '')
@@ -56,6 +51,12 @@
             </button>
         </div>
 
+        @if (! $slot->isEmpty())
+            <div class="rs-table-toolbar-extra">
+                {{ $slot }}
+            </div>
+        @endif
+
         @if ($total !== null)
             <p class="rs-table-count" aria-live="polite">
                 {{ $total }} data
@@ -90,22 +91,16 @@
             </button>
         </div>
 
+        @if (! $slot->isEmpty())
+            <div class="rs-table-toolbar-extra">
+                {{ $slot }}
+            </div>
+        @endif
+
         @if ($total !== null)
             <p class="rs-table-count" data-table-search-count aria-live="polite">
                 {{ $total }} data
             </p>
         @endif
     </div>
-
-    @if (! $slot->isEmpty())
-        <div class="rs-table-toolbar-extra">
-            {{ $slot }}
-        </div>
-    @endif
-
-    @if ($total !== null)
-        <p class="rs-table-count" data-table-search-count aria-live="polite">
-            {{ $total }} data
-        </p>
-    @endif
-</div>
+@endif
