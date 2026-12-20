@@ -15,15 +15,15 @@
         :delay="40"
     >
         <x-slot:actions>
-            <x-ui.button href="{{ route('manager.laporan.penjualan') }}" variant="secondary" icon="chart">
+            <x-ui.button href="{{ route('manager.penjualan') }}" variant="secondary" icon="chart">
                 Laporan Penjualan
             </x-ui.button>
 
-            <x-ui.button href="{{ route('manager.approval.index') }}" icon="check">
-                Approval
+            <x-ui.button href="{{ route('manager.pengadaan') }}" icon="check">
+                Approval Pengadaan
             </x-ui.button>
         </x-slot:actions>
-    </x-ui.page-header>
+    </x-ui.page-intro>
 
     <x-ui.hero
         eyebrow="Panel Manager"
@@ -54,8 +54,8 @@
         <div class="rs-stats">
             <x-ui.stat-card
                 label="Omzet Hari Ini"
-                :value="(int) $hariIni->total"
-                note="Rp {{ number_format((float) $hariIni->total, 0, ',', '.') }} dari {{ (int) $hariIni->jumlah_transaksi }} transaksi"
+                :value="'Rp ' . number_format((float) $hariIni->total, 0, ',', '.')"
+                :note="(int) $hariIni->jumlah_transaksi . ' transaksi hari ini'"
                 icon="receipt"
                 tone="green"
                 :delay="100"
@@ -63,8 +63,8 @@
 
             <x-ui.stat-card
                 label="Omzet Bulan Ini"
-                :value="(int) $bulanIni->total"
-                note="Rp {{ number_format((float) $bulanIni->total, 0, ',', '.') }} dari {{ (int) $bulanIni->jumlah_transaksi }} transaksi"
+                :value="'Rp ' . number_format((float) $bulanIni->total, 0, ',', '.')"
+                :note="(int) $bulanIni->jumlah_transaksi . ' transaksi bulan ini'"
                 icon="chart"
                 tone="blue"
                 :delay="160"
@@ -72,7 +72,7 @@
 
             <x-ui.stat-card
                 label="Nilai Persediaan"
-                :value="(int) $persediaan->total"
+                :value="'Rp ' . number_format((float) $persediaan->total, 0, ',', '.')"
                 note="Total nilai stok barang aktif"
                 icon="database"
                 tone="amber"
@@ -86,26 +86,6 @@
                 icon="box"
                 tone="red"
                 :delay="280"
-            />
-        </div>
-
-        <div class="rs-stats rs-mt-panel">
-            <x-ui.stat-card
-                label="Approval Pengadaan"
-                :value="(int) $pengadaanPending->total"
-                note="Pengadaan menunggu persetujuan"
-                icon="check"
-                tone="amber"
-                :delay="100"
-            />
-
-            <x-ui.stat-card
-                label="Stok Habis"
-                :value="(int) $stokHabis->total"
-                note="Barang aktif dengan stok nol"
-                icon="alert"
-                tone="red"
-                :delay="160"
             />
         </div>
     </section>
@@ -160,12 +140,12 @@
                                     <td>
                                         <div class="rs-table-actions">
                                             <x-ui.button
-                                                href="{{ route('manager.approval.detail', $item->idpengadaan) }}"
+                                                href="{{ route('manager.pengadaan') }}"
                                                 variant="secondary"
                                                 size="sm"
                                                 icon="eye"
                                             >
-                                                Detail
+                                                Tinjau
                                             </x-ui.button>
                                         </div>
                                     </td>
@@ -183,7 +163,7 @@
             @endif
 
             <x-slot:footer>
-                <x-ui.button href="{{ route('manager.approval.index', ['status' => 'P']) }}" variant="secondary" size="sm" icon="check">
+                <x-ui.button href="{{ route('manager.pengadaan') }}" variant="secondary" size="sm" icon="check">
                     Lihat Semua Approval
                 </x-ui.button>
             </x-slot:footer>

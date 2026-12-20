@@ -51,6 +51,16 @@ class DashboardController extends Controller
              WHERE status = 'P'"
         );
 
+        $menungguApproval = $pengadaanPending;
+
+        // Margin penjualan yang sedang aktif
+        $marginAktif = DB::selectOne(
+            'SELECT idmargin_penjualan, persen
+             FROM margin_penjualan
+             WHERE status = 1
+             LIMIT 1'
+        );
+
         // Barang stok habis
         $stokHabis = DB::selectOne(
             'SELECT COUNT(*) AS total
@@ -61,6 +71,38 @@ class DashboardController extends Controller
                    FROM kartu_stok ks
                    WHERE ks.barang_idbarang = b.idbarang
                ), 0) <= 0'
+        );
+
+        // Pengadaan terbaru yang menunggu approval
+        $pengadaanMenunggu = DB::select(
+            "SELECT
+                p.idpengadaan,
+                p.created_at,
+                p.subtotal_nilai,
+                p.total_nilai,
+                v.nama_vendor,
+                u.username
+             FROM pengadaan p
+             JOIN vendor v
+                ON p.vendor_idvendor = v.idvendor
+             JOIN `user` u
+                ON p.user_iduser = u.iduser
+             WHERE p.status = 'P'
+             ORDER BY p.idpengadaan DESC
+             LIMIT 5"
+        );
+
+        // Barang dengan sisa stok terbanyak
+        $stokTeratas = DB::select(
+            'SELECT b.nama,
+                COALESCE(SUM(COALESCE(ks.masuk, 0) - COALESCE(ks.keluar, 0)), 0) AS sisa
+             FROM barang b
+             LEFT JOIN kartu_stok ks
+                ON ks.barang_idbarang = b.idbarang
+             WHERE b.status = 1
+             GROUP BY b.idbarang, b.nama
+             ORDER BY sisa DESC
+             LIMIT 6'
         );
 
         // Penjualan terbaru
@@ -83,7 +125,11 @@ class DashboardController extends Controller
             'bulanIni',
             'persediaan',
             'pengadaanPending',
+            'menungguApproval',
+            'marginAktif',
             'stokHabis',
+            'pengadaanMenunggu',
+            'stokTeratas',
             'penjualanTerbaru'
         ));
     }
