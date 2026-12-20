@@ -1,4 +1,4 @@
-﻿<x-layouts.admin
+<x-layouts.admin
     title="Data Pengadaan"
     breadcrumb="RedStock / <span>Data Pengadaan</span>"
     topbar-title="Panel Administrator"

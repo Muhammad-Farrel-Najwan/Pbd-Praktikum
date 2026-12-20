@@ -1,4 +1,4 @@
-﻿<x-layouts.gudang
+<x-layouts.gudang
     title="Data Pengadaan"
     breadcrumb="RedStock / <span>Data Pengadaan</span>"
     topbar-title="Panel Petugas Gudang"
